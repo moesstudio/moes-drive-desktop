@@ -1,0 +1,64 @@
+name: Build & Release Moes Drive Desktop (Pure Rust)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-tauri:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos-latest
+            args: '--target universal-apple-darwin'
+            label: macOS-Universal
+          - platform: windows-latest
+            args: ''
+            label: Windows-x64
+
+    runs-on: ${{ matrix.platform }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js (for Tauri CLI icon generator)
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || 'x86_64-pc-windows-msvc' }}
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+
+      - name: Generate platform icons (.icns / .ico)
+        run: npx --yes @tauri-apps/cli@2 icon src-tauri/icons/icon.png
+
+      - name: Build Tauri app & publish to GitHub Release
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ github.ref_type == 'tag' && github.ref_name || 'v2.0.0' }}
+          releaseName: 'Moes Drive Desktop v2.0.0 (Pure Rust)'
+          releaseBody: |
+            **Moes Drive Desktop (Pure Rust / Tauri v2)**
+            - **macOS (Apple Silicon & Intel):** unduh file `.dmg` universal, buka lalu tarik `Moes Drive.app` ke `Applications`.
+            - **Windows (x64):** unduh file `-setup.exe` dan jalankan installer.
+
+            Fitur utama: Hybrid Smart Routing (`LAN -> Tailscale -> Cloud Online`), 2-Way Mirror Sync + Chunked Upload (>50 MB), 1-Klik WebDAV Stream Drive, dan Menu Bar / System Tray native.
+          releaseDraft: false
+          prerelease: false
+          args: ${{ matrix.args }}

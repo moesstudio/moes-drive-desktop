@@ -1,0 +1,5 @@
+/src-tauri/target
+/target
+.DS_Store
+Thumbs.db
+*.log
