@@ -520,7 +520,7 @@ impl SyncEngine {
                         .await;
                         if sync_mode == "stream" && has_token {
                             let _ = self.unmount_webdav().await;
-                            let _ = self.mount_webdav(a).await;
+                            let _ = self.mount_webdav_with_route(a, info.clone()).await;
                         }
                     }
                 } else if let Some(a) = app {
@@ -1370,6 +1370,18 @@ impl SyncEngine {
     }
 
     pub async fn mount_webdav(&self, app: &AppHandle) -> MountResult {
+        let route = {
+            let cur = self.inner.read().await.route.clone();
+            if cur.url.is_empty() {
+                self.probe_route(Some(app)).await
+            } else {
+                cur
+            }
+        };
+        self.mount_webdav_with_route(app, route).await
+    }
+
+    pub async fn mount_webdav_with_route(&self, app: &AppHandle, route: RouteInfo) -> MountResult {
         let token = self.inner.read().await.config.token.clone();
         if token.is_empty() {
             return MountResult {
@@ -1379,15 +1391,6 @@ impl SyncEngine {
                 error: Some("Masukkan Desktop Token terlebih dahulu di Settings.".into()),
             };
         }
-
-        let route = {
-            let cur = self.inner.read().await.route.clone();
-            if cur.url.is_empty() {
-                self.probe_route(Some(app)).await
-            } else {
-                cur
-            }
-        };
 
         if route.url.is_empty() {
             return MountResult {
