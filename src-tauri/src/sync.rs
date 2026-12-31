@@ -406,10 +406,11 @@ impl SyncEngine {
             if action != "Deleted" {
                 g.activities.retain(|a| a.path != rel_path || a.action == "Deleted");
             }
+            let act_id = format!("{}-{}", now_ms(), g.activities.len());
             g.activities.insert(
                 0,
                 ActivityItem {
-                    id: format!("{}-{}", now_ms(), g.activities.len()),
+                    id: act_id,
                     name,
                     path: rel_path.to_string(),
                     size,
@@ -430,10 +431,11 @@ impl SyncEngine {
     async fn push_notification(&self, app: &AppHandle, title: &str, detail: &str, level: &str) {
         {
             let mut g = self.inner.write().await;
+            let notif_id = format!("{}-{}", now_ms(), g.notifications.len());
             g.notifications.insert(
                 0,
                 NotificationItem {
-                    id: format!("{}-{}", now_ms(), g.notifications.len()),
+                    id: notif_id,
                     title: title.to_string(),
                     detail: detail.to_string(),
                     level: level.to_string(),
