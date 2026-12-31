@@ -1,6 +1,6 @@
 [package]
 name = "moes-drive-desktop"
-version = "2.0.0"
+version = "2.0.1"
 description = "Moes Drive Desktop - Pure Rust Hybrid LAN/Tailscale/Online Sync & WebDAV Stream"
 authors = ["MoesTech"]
 edition = "2021"

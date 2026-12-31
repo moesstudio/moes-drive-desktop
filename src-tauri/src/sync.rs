@@ -475,13 +475,15 @@ impl SyncEngine {
     }
 
     pub async fn probe_route(&self, app: Option<&AppHandle>) -> RouteInfo {
-        let (lan_url, ts_url, online_url, prev_kind) = {
+        let (lan_url, ts_url, online_url, prev_kind, sync_mode, has_token) = {
             let g = self.inner.read().await;
             (
                 g.config.lan_url.clone(),
                 g.config.tailscale_url.clone(),
                 g.config.online_url.clone(),
                 g.route.kind.clone(),
+                g.config.sync_mode.clone(),
+                !g.config.token.is_empty(),
             )
         };
 
@@ -516,6 +518,10 @@ impl SyncEngine {
                             "info",
                         )
                         .await;
+                        if sync_mode == "stream" && has_token {
+                            let _ = self.unmount_webdav().await;
+                            let _ = self.mount_webdav(a).await;
+                        }
                     }
                 } else if let Some(a) = app {
                     self.emit_state(a).await;
@@ -978,13 +984,6 @@ impl SyncEngine {
             return Err("OFFLINE".to_string());
         }
 
-        if cfg.sync_mode != "mirror" {
-            return Ok(());
-        }
-
-        let sync_root = PathBuf::from(&cfg.sync_dir);
-        let _ = fs::create_dir_all(&sync_root);
-
         let manifest_url = format!("{}/api/sync/manifest?path=&hash=0", route.url);
         let resp = self
             .client
@@ -1031,6 +1030,17 @@ impl SyncEngine {
             g.remote_index = remote_map.values().cloned().collect();
             g.sync_state.files.clone()
         };
+
+        // In Stream (WebDAV) mode: keep remote search index & stats updated and auto-mount virtual drive without downloading files
+        if cfg.sync_mode != "mirror" {
+            if !Self::is_webdav_mounted() {
+                let _ = self.mount_webdav(app).await;
+            }
+            return Ok(());
+        }
+
+        let sync_root = PathBuf::from(&cfg.sync_dir);
+        let _ = fs::create_dir_all(&sync_root);
 
         let local_map = walk_local_dir(&sync_root, "");
         let mut all_paths: HashSet<String> = HashSet::new();
@@ -1327,6 +1337,36 @@ impl SyncEngine {
         }
 
         Ok(())
+    }
+
+    pub fn is_webdav_mounted() -> bool {
+        #[cfg(target_os = "macos")]
+        {
+            return Path::new("/Volumes/dav").exists();
+        }
+        #[cfg(target_os = "windows")]
+        {
+            return Path::new("M:\\").exists();
+        }
+        #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+        {
+            false
+        }
+    }
+
+    pub fn webdav_mount_root() -> Option<PathBuf> {
+        #[cfg(target_os = "macos")]
+        {
+            return Some(PathBuf::from("/Volumes/dav"));
+        }
+        #[cfg(target_os = "windows")]
+        {
+            return Some(PathBuf::from("M:\\"));
+        }
+        #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+        {
+            None
+        }
     }
 
     pub async fn mount_webdav(&self, app: &AppHandle) -> MountResult {

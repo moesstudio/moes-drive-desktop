@@ -93,10 +93,24 @@ async fn toggle_pause(app: AppHandle, state: State<'_, AppState>) -> Result<AppS
 
 #[tauri::command]
 async fn open_drive_folder(app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
-    let dir = state.engine.get_config().await.sync_dir;
-    let _ = fs::create_dir_all(&dir);
+    let cfg = state.engine.get_config().await;
+    if cfg.sync_mode == "stream" {
+        if !SyncEngine::is_webdav_mounted() {
+            let res = state.engine.mount_webdav(&app).await;
+            if !res.ok {
+                return Err(res.error.unwrap_or_else(|| "Gagal mount Stream Drive".into()));
+            }
+        }
+        if let Some(root) = SyncEngine::webdav_mount_root() {
+            return app
+                .opener()
+                .open_path(root.to_string_lossy().to_string(), None::<&str>)
+                .map_err(|e| e.to_string());
+        }
+    }
+    let _ = fs::create_dir_all(&cfg.sync_dir);
     app.opener()
-        .open_path(dir, None::<&str>)
+        .open_path(cfg.sync_dir, None::<&str>)
         .map_err(|e| e.to_string())
 }
 
@@ -106,8 +120,13 @@ async fn open_path(
     state: State<'_, AppState>,
     rel_path: String,
 ) -> Result<bool, String> {
-    let dir = state.engine.get_config().await.sync_dir;
-    let mut full = PathBuf::from(&dir);
+    let cfg = state.engine.get_config().await;
+    let base = if cfg.sync_mode == "stream" {
+        SyncEngine::webdav_mount_root().unwrap_or_else(|| PathBuf::from(&cfg.sync_dir))
+    } else {
+        PathBuf::from(&cfg.sync_dir)
+    };
+    let mut full = base;
     for seg in rel_path.split('/').filter(|s| !s.is_empty()) {
         full.push(seg);
     }
@@ -287,9 +306,18 @@ fn main() {
                         let eng = eng_menu.clone();
                         let ah = app.clone();
                         tauri::async_runtime::spawn(async move {
-                            let dir = eng.get_config().await.sync_dir;
-                            let _ = fs::create_dir_all(&dir);
-                            let _ = ah.opener().open_path(dir, None::<&str>);
+                            let cfg = eng.get_config().await;
+                            if cfg.sync_mode == "stream" {
+                                if !SyncEngine::is_webdav_mounted() {
+                                    let _ = eng.mount_webdav(&ah).await;
+                                }
+                                if let Some(root) = SyncEngine::webdav_mount_root() {
+                                    let _ = ah.opener().open_path(root.to_string_lossy().to_string(), None::<&str>);
+                                    return;
+                                }
+                            }
+                            let _ = fs::create_dir_all(&cfg.sync_dir);
+                            let _ = ah.opener().open_path(cfg.sync_dir, None::<&str>);
                         });
                     }
                     "webdav" => {

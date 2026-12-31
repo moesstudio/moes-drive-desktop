@@ -45,7 +45,7 @@ fn default_sync_dir() -> String {
 }
 
 fn default_sync_mode() -> String {
-    "mirror".to_string()
+    "stream".to_string()
 }
 
 fn default_true() -> bool {

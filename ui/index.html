@@ -874,13 +874,13 @@
             <div class="section-card">
               <div class="section-title">Mode Sinkronisasi</div>
               <div class="mode-grid">
+                <div class="mode-card" data-mode="stream">
+                  <strong>Stream (Rekomendasi — Hemat SSD)</strong>
+                  <span>Auto-mount virtual drive WebDAV ke Finder (macOS) atau Drive M: (Windows). Tidak mengunduh isi NAS ke SSD.</span>
+                </div>
                 <div class="mode-card" data-mode="mirror">
                   <strong>Mirror (2-Arah Offline + Online)</strong>
-                  <span>Sinkronkan folder lokal secara real-time dengan NAS. Bisa dibuka tanpa internet.</span>
-                </div>
-                <div class="mode-card" data-mode="stream">
-                  <strong>Stream (Virtual Drive WebDAV)</strong>
-                  <span>Hemat ruang SSD. Mount langsung ke Finder (macOS) atau Drive M: (Windows).</span>
+                  <span>Mengunduh &amp; menyinkronkan seluruh isi NAS ke folder lokal untuk akses offline.</span>
                 </div>
               </div>
               <div class="field-row">
@@ -1035,7 +1035,7 @@
 
     function populateSettings(state) {
       const cfg = state.config || {};
-      selectedMode = cfg.syncMode || 'mirror';
+      selectedMode = cfg.syncMode || 'stream';
       document.querySelectorAll('.mode-card').forEach((c) => {
         c.classList.toggle('selected', c.dataset.mode === selectedMode);
       });

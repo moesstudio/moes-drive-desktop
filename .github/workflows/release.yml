@@ -51,14 +51,13 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          tagName: ${{ github.ref_type == 'tag' && github.ref_name || 'v2.0.0' }}
-          releaseName: 'Moes Drive Desktop v2.0.0 (Pure Rust)'
+          tagName: ${{ github.ref_type == 'tag' && github.ref_name || 'v2.0.1' }}
+          releaseName: 'Moes Drive Desktop ${{ github.ref_type == ''tag'' && github.ref_name || ''v2.0.1'' }} (Pure Rust)'
           releaseBody: |
-            **Moes Drive Desktop (Pure Rust / Tauri v2)**
-            - **macOS (Apple Silicon & Intel):** unduh file `.dmg` universal, buka lalu tarik `Moes Drive.app` ke `Applications`.
-            - **Windows (x64):** unduh file `-setup.exe` dan jalankan installer.
-
-            Fitur utama: Hybrid Smart Routing (`LAN -> Tailscale -> Cloud Online`), 2-Way Mirror Sync + Chunked Upload (>50 MB), 1-Klik WebDAV Stream Drive, dan Menu Bar / System Tray native.
+            **Moes Drive Desktop v2.0.1 (Pure Rust / Tauri v2)**
+            - **Default Mode Stream (WebDAV):** hemat ruang SSD Mac/Windows, tidak langsung mengunduh seluruh isi NAS saat setup.
+            - **Auto-Mount Finder / Drive M:** otomatis memasang virtual drive saat aplikasi dibuka dan otomatis berpindah saat jalur `LAN <-> Tailscale <-> Cloud Online` berganti.
+            - **Live Search & Index di Mode Stream:** cari seluruh file NAS langsung dari kotak pencarian aplikasi tanpa perlu unduh lokal.
           releaseDraft: false
           prerelease: false
           args: ${{ matrix.args }}
